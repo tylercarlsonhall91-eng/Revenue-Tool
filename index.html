@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MGT | Title V Revenue Forecaster</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* MGT Brand Palette */
+        :root {
+            --mgt-primary: #000F9E;       /* Pantone Blue 072 C */
+            --mgt-secondary: #0061C8;     /* Medium Blue */
+            --mgt-grey: #E6E6E6;          /* Subtle Grey */
+            --mgt-purple: #B54096;        /* Soft Purple */
+            --mgt-soft-blue: #89B7E8;     /* Soft Blue */
+            
+            /* UI Semantic Mapping */
+            --bg-color: var(--mgt-grey);
+            --card-bg: #ffffff;
+            --text-main: #2c3e50;
+            --border-color: #d1d1d1;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background-color: var(--bg-color); 
+            color: var(--text-main); 
+            margin: 0; 
+            padding: 40px 20px; 
+            display: flex; 
+            justify-content: center; 
+        }
+
+        .container { 
+            max-width: 1100px; 
+            width: 100%; 
+            background: var(--card-bg); 
+            padding: 40px; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 20px rgba(0, 15, 158, 0.08); /* Subtle blue shadow */
+            display: grid; 
+            grid-template-columns: 1fr 2fr; 
+            gap: 40px; 
+        }
+        
+        /* Header Section */
+        .header { 
+            grid-column: 1 / -1; 
+            border-bottom: 2px solid var(--mgt-secondary); 
+            padding-bottom: 20px; 
+            margin-bottom: 10px; 
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .logo-wrapper img {
+            height: 60px; /* Adjust based on actual logo aspect ratio */
+            width: auto;
+        }
+
+        .title-wrapper { text-align: right; }
+        .title-wrapper h1 { margin: 0; font-size: 1.8rem; color: var(--mgt-primary); font-weight: 700; }
+        .title-wrapper span { font-size: 0.9rem; color: var(--mgt-purple); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+
+        /* Controls Panel */
+        .controls { 
+            background: #f9f9f9; 
+            padding: 25px; 
+            border-radius: 6px; 
+            border: 1px solid var(--border-color);
+            height: fit-content; 
+        }
+        
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--mgt-primary); margin-bottom: 8px; }
+        .input-group input { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+            font-size: 1rem; 
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+        .input-group input:focus { border-color: var(--mgt-secondary); outline: none; }
+        .input-group .note { font-size: 0.75rem; color: #666; margin-top: 5px; display: block; font-style: italic; }
+
+        button.update-btn {
+            width: 100%; 
+            padding: 14px; 
+            background: var(--mgt-primary); 
+            color: white; 
+            border: none; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            font-weight: 700;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: background 0.3s;
+        }
+        button.update-btn:hover { background: var(--mgt-secondary); }
+
+        /* Visualization Panel */
+        .viz { display: flex; flex-direction: column; }
+        
+        /* Alert Styling using Brand Purple */
+        .alert-box { 
+            background: rgba(181, 64, 150, 0.1); /* Soft Purple at 10% opacity */
+            border-left: 5px solid var(--mgt-purple); 
+            padding: 20px; 
+            margin-bottom: 25px; 
+            border-radius: 4px; 
+            display: none; 
+        }
+        .alert-box h3 { margin: 0 0 8px 0; color: var(--mgt-purple); font-size: 1.1rem; }
+        .alert-box p { margin: 0; font-size: 0.95rem; line-height: 1.4; color: #444; }
+        
+        canvas { width: 100%; height: 400px; }
+
+        /* Footer */
+        .footer {
+            grid-column: 1 / -1;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            font-size: 0.8rem;
+            color: #888;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) { 
+            .container { grid-template-columns: 1fr; padding: 20px; } 
+            .header { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .title-wrapper { text-align: left; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="logo-wrapper">
+            <!-- PLACEHOLDER: Ensure your file is named 'logo.png' and sits in the same folder -->
+            <img src="logo.png" alt="MGT Consulting" onerror="this.style.display='none'; document.getElementById('logo-text').style.display='block'">
+            <h2 id="logo-text" style="display:none; color:var(--mgt-primary); margin:0;">MGT</h2>
+        </div>
+        <div class="title-wrapper">
+            <span>Strategic Financial Planning</span>
+            <h1>Title V Revenue Forecaster</h1>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="input-group">
+            <label>Base Fee Rate ($/Ton)</label>
+            <input type="number" id="rate" value="65.38" step="0.01">
+            <span class="note">Current Presumptive Minimum (2026)</span>
+        </div>
+        <div class="input-group">
+            <label>Billable Emissions (Tons)</label>
+            <input type="number" id="emissions" value="5000">
+            <span class="note">Aggregate facility emissions</span>
+        </div>
+        <div class="input-group">
+            <label>Annual Emission Reduction (%)</label>
+            <input type="number" id="reduction" value="6.0" step="0.1">
+            <span class="note">Impact of decarbonization/tech</span>
+        </div>
+        <div class="input-group">
+            <label>CPI Adjustment (%)</label>
+            <input type="number" id="cpi" value="2.5" step="0.1">
+            <span class="note">Annual inflation adjustment</span>
+        </div>
+        <button class="update-btn" onclick="updateModel()">Run Projection</button>
+    </div>
+
+    <div class="viz">
+        <div id="alert" class="alert-box">
+            <h3>⚠️ Strategic Funding Gap Detected</h3>
+            <p id="alert-msg">Revenue growth is failing to keep pace with inflation.</p>
+        </div>
+        <canvas id="revenueChart"></canvas>
+    </div>
+
+    <div class="footer">
+        &copy; 2026 MGT. Proprietary Analysis Tool. All Rights Reserved.
+    </div>
+</div>
+
+<script>
+    let chartInstance = null;
+
+    // Brand Colors for JS
+    const BRAND_PRIMARY = '#000F9E';
+    const BRAND_SECONDARY = '#0061C8';
+    const BRAND_PURPLE = '#B54096';
+    const BRAND_SOFT_BLUE = '#89B7E8';
+
+    function calculateData() {
+        const rate = parseFloat(document.getElementById('rate').value);
+        const emissions = parseFloat(document.getElementById('emissions').value);
+        const reduction = parseFloat(document.getElementById('reduction').value) / 100;
+        const cpi = parseFloat(document.getElementById('cpi').value) / 100;
+        
+        let labels = [];
+        let revenueData = [];
+        let purchasingPowerData = [];
+        let deficitYear = null;
+
+        for (let i = 0; i <= 10; i++) {
+            const year = 2026 + i;
+            labels.push(year);
+            
+            // Logic: Rate increases by CPI, Emissions decrease by Reduction %
+            const adjRate = rate * Math.pow((1 + cpi), i);
+            const adjEmissions = emissions * Math.pow((1 - reduction), i);
+            const revenue = adjRate * adjEmissions;
+            
+            // Real Purchasing Power (Discounted by 3% operational inflation)
+            const power = revenue / Math.pow((1 + 0.03), i); 
+
+            revenueData.push(revenue);
+            purchasingPowerData.push(power);
+        }
+        return { labels, revenueData, purchasingPowerData };
+    }
+
+    function updateModel() {
+        const data = calculateData();
+        const ctx = document.getElementById('revenueChart').getContext('2d');
+
+        // Update Alert Logic
+        const alertBox = document.getElementById('alert');
+        const alertMsg = document.getElementById('alert-msg');
+        const startRev = data.revenueData[0];
+        const endRev = data.revenueData[10];
+        
+        // Check if revenue is dropping OR if purchasing power is crashing
+        if (endRev < startRev) {
+            alertBox.style.display = 'block';
+            alertMsg.innerHTML = `<strong>Structural Deficit Warning:</strong> Despite annual CPI fee adjustments, total revenue will decline by <strong>$${Math.round(startRev - endRev).toLocaleString()}</strong> over the next decade due to emission reductions.`;
+        } else {
+            alertBox.style.display = 'none';
+        }
+
+        if (chartInstance) { chartInstance.destroy(); }
+
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [
+                    {
+                        label: 'Projected Revenue (Nominal)',
+                        data: data.revenueData,
+                        // Primary Brand Blue
+                        borderColor: BRAND_PRIMARY,
+                        backgroundColor: 'rgba(137, 183, 232, 0.2)', // Soft Blue with opacity
+                        borderWidth: 3,
+                        pointBackgroundColor: BRAND_PRIMARY,
+                        fill: true,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Real Purchasing Power (Inflation Adj.)',
+                        data: data.purchasingPowerData,
+                        // Brand Purple for Contrast/Alert
+                        borderColor: BRAND_PURPLE,
+                        borderDash: [6, 6],
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: false,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { usePointStyle: true, padding: 20, font: { family: "'Segoe UI', sans-serif" } }
+                    },
+                    title: { 
+                        display: true, 
+                        text: '10-Year Revenue Outlook',
+                        font: { size: 16, family: "'Segoe UI', sans-serif", weight: 'bold' },
+                        color: BRAND_PRIMARY
+                    },
+                    tooltip: {
+                        backgroundColor: BRAND_PRIMARY,
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': $' + Math.round(context.parsed.y).toLocaleString();
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: false, 
+                        grid: { color: '#f0f0f0' },
+                        title: { display: true, text: 'Annual Revenue ($)' } 
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    }
+
+    // Initialize on load
+    window.onload = updateModel;
+</script>
+</body>
+</html>
